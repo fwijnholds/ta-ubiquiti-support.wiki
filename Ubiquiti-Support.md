@@ -32,3 +32,29 @@ The loggings of the IPS functionality lives here. This implementation of Suricat
 https://community.ubnt.com/t5/UniFi-Feature-Requests/Request-IPS-Signatures-over-syslog/idi-p/2550634
 
 
+# Usefull searches:
+
+If you have ES in your Splunk environment, here's a little something I cooked up to get assets in the ES to complete. Again you need debug logging enabled to make this work! 
+
+Using the lookup editor, I created a csv called owner_list.csv. This has the following fields: 
+
+`category,is_expected,nt_host,owner,requires_av,should_timesync,should_update`
+
+This is totally optional, I like all those fields to populate, and add values for by hand from time to time for especially for my domotica stuff.  
+
+`index=* sourcetype="ubnt:dhcp" src_mac="*" src_ip="*"| dedup src_ip 
+| rename src_ip as ip
+| rename src_mac as mac
+| rename src_nt_host AS nt_host
+| eval dns = nt_host
+| eval priority="normal"
+| eval src_is_expected="true"
+| eval lat= your-lat
+| eval long = your-lon
+| lookup owner_list.csv nt_host OUTPUTNEW owner, category, requires_av, should_timesync, should_update, is_expected
+| eval city = "your-city"
+| eval country = "your-country"
+| eval bunit = "none"
+| eval pci_domain = "N/A"
+| table ip mac nt_host dns owner priority lat long city country bunit category pci_domain is_expected should_timesync should_update requires_av
+| outputlookup assets_ubiquiti.csv`
